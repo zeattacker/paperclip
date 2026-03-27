@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: paperclip
       POSTGRES_PASSWORD: paperclip
@@ -17,8 +18,12 @@ services:
 
   server:
     build: .
+    restart: unless-stopped
+    stop_grace_period: 30s
     ports:
       - "3100:3100"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       DATABASE_URL: postgres://paperclip:paperclip@db:5432/paperclip
       PORT: "3100"
@@ -26,9 +31,11 @@ services:
       PAPERCLIP_DEPLOYMENT_MODE: "authenticated"
       PAPERCLIP_DEPLOYMENT_EXPOSURE: "private"
       PAPERCLIP_PUBLIC_URL: "${PAPERCLIP_PUBLIC_URL:-http://localhost:3100}"
+      PAPERCLIP_ALLOWED_HOSTNAMES: "host.docker.internal,localhost"
       BETTER_AUTH_SECRET: "${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET must be set}"
     volumes:
       - paperclip-data:/paperclip
+      - /home/nvidia/paperclip:/paperclip/paperclip
     depends_on:
       db:
         condition: service_healthy
@@ -36,3 +43,8 @@ services:
 volumes:
   pgdata:
   paperclip-data:
+
+networks:
+  default:
+    external: true
+    name: openclaw_openclaw-net
